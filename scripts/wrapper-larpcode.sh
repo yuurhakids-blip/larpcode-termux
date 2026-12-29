@@ -2,9 +2,8 @@
 # ============================================================================
 # larpcode — hybrid wrapper for Termux (no glibc, no proot, no Ubuntu)
 #
-# Interactive mode (no args + TTY)  → larpcode binary + libopentui.so bionic
-#                                       (full TUI, "larpcode" branding)
-# Non-interactive (--help, etc.)    → bun wrapper (headless)
+# Uses compiled larpcode binary + libopentui.so for all commands when available.
+# Falls back to bun wrapper (headless) only if binary is missing.
 # ============================================================================
 
 TERMUX_PREFIX="/data/data/com.termux/files/usr"
@@ -13,13 +12,11 @@ LARPCODE_BIN="$LARPCODE_SRC/packages/cli/dist/cli-linux-arm64-bionic/bin/opencod
 LARPCODE_LIB="$LARPCODE_SRC/lib/libopentui.so"
 BUN_WRAPPER="$TERMUX_PREFIX/bin/bun run --cwd $LARPCODE_SRC/packages/cli src/index.ts"
 
-# If no arguments AND stdin is a TTY, use larpcode binary with bundled libopentui.so
-if [ "$#" -eq 0 ] && [ -t 0 ]; then
-  if [ -x "$LARPCODE_BIN" ] && [ -f "$LARPCODE_LIB" ]; then
-    export OPENTUI_LIB_PATH="$LARPCODE_LIB"
-    exec "$LARPCODE_BIN" "$@"
-  fi
+# Primary: use compiled larpcode binary with bundled libopentui.so
+if [ -x "$LARPCODE_BIN" ] && [ -f "$LARPCODE_LIB" ]; then
+  export OPENTUI_LIB_PATH="$LARPCODE_LIB"
+  exec "$LARPCODE_BIN" "$@"
 fi
 
-# Fallback: bun wrapper (headless)
+# Fallback: bun wrapper (headless) — requires source code present
 exec $BUN_WRAPPER "$@"
